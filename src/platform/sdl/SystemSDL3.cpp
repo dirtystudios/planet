@@ -9,6 +9,7 @@
 #ifndef _WIN32
 #include "MetalBackend.h"
 #endif
+#include "VkBackend.h"
 
 #include "Config.h"
 #include "DGAssert.h"
@@ -156,6 +157,7 @@ int sys::Run(app::Application* app) {
     std::unique_ptr<gfx::RenderBackend> backend;
     void* windowHandle = nullptr;
 #ifdef _WIN32
+    windowHandle = SDL_GetPointerProperty(SDL_GetWindowProperties(_window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
     if (deviceApi == gfx::RenderDeviceApi::OpenGL) {
         // start GLEW extension handler
         glewExperimental = GL_TRUE;
@@ -165,23 +167,23 @@ int sys::Run(app::Application* app) {
     } else if (deviceApi == gfx::RenderDeviceApi::D3D11) {
         std::string usePrebuiltShadersConfig = config::Config::getInstance().GetConfigString("RenderDeviceSettings", "UsePrebuiltShaders");
         backend.reset(new gfx::DX11Backend(usePrebuiltShadersConfig == "y" ? true : false));
-        windowHandle = SDL_GetPointerProperty(SDL_GetWindowProperties(_window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
-    }
-    else {
-        assert(false);
     }
 #elif defined(__APPLE__)
+    windowHandle = SDL_GetPointerProperty(SDL_GetWindowProperties(_window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, NULL);
     if (deviceApi == gfx::RenderDeviceApi::OpenGL) {
         dg_assert_fail("OpenGL isnt supported on MacOS");
     } else if (deviceApi == gfx::RenderDeviceApi::Metal) {
         backend.reset(new gfx::MetalBackend());
-    } else {
-        dg_assert_fail_nm();
     }
-    windowHandle = SDL_GetPointerProperty(SDL_GetWindowProperties(_window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, NULL);
 #else
 #error "fixme"
 #endif
+    else if (deviceApi == gfx::RenderDeviceApi::Vulkan) {
+        backend.reset(new gfx::VkBackend(windowHandle));
+    }
+    else {
+        dg_assert_fail_nm();
+    }
 
     dg_assert_nm(windowHandle);
     

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <concepts>
 #include <vector>
 #include <map>
 #include "Resource.h"
@@ -12,13 +13,13 @@ private:
 public:
     ResourceId AddResource(Resource* resource);
     
-    template <typename T>
+    template <std::derived_from<Resource> T>
     T* GetResource(ResourceId resourceId) {
         dg_assert_nm(resourceId > 0 && resourceId <= _resources.size());
         return dynamic_cast<T*>(_resources[resourceId - 1]);
     }
 
-    template <typename T>
+    template <std::derived_from<Resource> T>
     bool DestroyResource(ResourceId resourceId) {
         dg_assert_nm(resourceId > 0 && resourceId <= _resources.size());
         // todo: reuse old id's

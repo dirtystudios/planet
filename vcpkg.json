@@ -14,7 +14,11 @@
     "simdutf",
     "simde",
     "stb",
-    "spdlog"
+    "spdlog",
+    "volk",
+    "vulkan-validationlayers",
+    "vulkan-headers",
+    "vulkan-memory-allocator"
   ],
   "default-features": [
     "system-sdl3"
