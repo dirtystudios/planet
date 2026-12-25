@@ -112,6 +112,9 @@ find_package(simdutf CONFIG REQUIRED)
 find_package(slang CONFIG REQUIRED)
 find_package(Stb REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
+find_package(volk CONFIG REQUIRED)
+find_package(VulkanHeaders CONFIG REQUIRED)
+find_package(VulkanMemoryAllocator CONFIG REQUIRED)
 
 # Sources
 macro(PL_FILES_APPEND)
@@ -149,11 +152,11 @@ PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/backend/impl)
 PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/backend/impl/common)
 if (WIN32)
     PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/backend/impl/dx11)
-    PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/backend/impl/gl)
 elseif (APPLE)
-    PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/backend/impl/gl)
     PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/backend/impl/metal)
 endif()
+PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/backend/impl/gl)
+PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/backend/impl/vk)
 PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/material)
 PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/mesh)
 PL_FOLDER_APPEND(${PL_DIR_SOURCES}/render/renderers)
@@ -216,7 +219,10 @@ target_link_libraries(planet
                             slang::slang
                             simdutf::simdutf
                             SDL3::SDL3
-                            spdlog::spdlog)
+                            spdlog::spdlog
+                            volk::volk
+                            Vulkan::Headers
+                            GPUOpen::VulkanMemoryAllocator)
 target_include_directories(planet PRIVATE ${Stb_INCLUDE_DIR})
 
 if (WIN32)
@@ -226,7 +232,18 @@ endif()
 target_compile_definitions(planet 
                             PRIVATE 
                             GLM_ENABLE_EXPERIMENTAL
-                            SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE)
+                            SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE
+                            PL_VCPKG_VK_VL_PATH="${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}"
+                            VOLK_NAMESPACE
+                            VK_NO_PROTOTYPES
+                            VMA_STATIC_VULKAN_FUNCTIONS
+                            VMA_DYNAMIC_VULKAN_FUNCTIONS)
+
+if (WIN32)
+    target_compile_definitions(planet PRIVATE VK_USE_PLATFORM_WIN32_KHR)
+elseif(NOT APPLE)
+    target_compile_definitions(planet PRIVATE VK_USE_PLATFORM_WAYLAND_KHR)
+endif()
 
 configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/bin/planet.sample.ini"

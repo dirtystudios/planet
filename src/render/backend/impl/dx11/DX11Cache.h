@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ResourceTypes.h"
+#include "DX11Resources.h"
 #include <unordered_map>
 
 namespace gfx {
